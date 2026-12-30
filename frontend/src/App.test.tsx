@@ -36,43 +36,43 @@ describe('Day 1 workspace',()=>{
   });
   it('imports a repository and opens its files, README and commits',async()=>{
     render(<App/>);await screen.findByText('Backend connected');
-    fireEvent.click(screen.getByRole('button',{name:'Repositories',exact:true}));
+    fireEvent.click(screen.getByRole('button',{name:'Repositories'}));
     fireEvent.change(screen.getByRole('textbox',{name:'Repository URL'}),{target:{value:repo.url}});
-    fireEvent.click(screen.getByRole('button',{name:'Import',exact:true}));
+    fireEvent.click(screen.getByRole('button',{name:'Import'}));
     await screen.findByRole('heading',{name:repo.full_name});
     fireEvent.click(await screen.findByRole('button',{name:/main.py/}));
     await screen.findByText('print("hello")');
-    fireEvent.click(screen.getByRole('button',{name:'README',exact:true}));
+    fireEvent.click(screen.getByRole('button',{name:'README'}));
     await screen.findByText('# Hello');
-    fireEvent.click(screen.getByRole('button',{name:'Commits',exact:true}));
+    fireEvent.click(screen.getByRole('button',{name:'Commits'}));
     await screen.findByText('Initial commit');
     fireEvent.change(screen.getByRole('combobox',{name:'Branch'}),{target:{value:'develop'}});
     await waitFor(()=>expect(vi.mocked(fetch).mock.calls.some(([url])=>String(url).includes('ref=develop'))).toBe(true));
   });
   it('shows API error on invalid import',async()=>{
     render(<App/>);await screen.findByText('Backend connected');
-    fireEvent.click(screen.getByRole('button',{name:'Repositories',exact:true}));
+    fireEvent.click(screen.getByRole('button',{name:'Repositories'}));
     fireEvent.change(screen.getByRole('textbox',{name:'Repository URL'}),{target:{value:'bad'}});
-    fireEvent.click(screen.getByRole('button',{name:'Import',exact:true}));
+    fireEvent.click(screen.getByRole('button',{name:'Import'}));
     await screen.findByRole('alert');
     expect(screen.getByRole('alert').textContent).toContain('Invalid repository');
   });
   it('shows OAuth configuration status and future-day modules honestly',async()=>{
     render(<App/>);await screen.findByText('Backend connected');
-    fireEvent.click(screen.getByRole('button',{name:'Settings',exact:true}));
+    fireEvent.click(screen.getByRole('button',{name:'Settings'}));
     expect(screen.getByText('OAuth configuration required')).toBeTruthy();
     fireEvent.click(screen.getByRole('button',{name:/Code Review/}));
     expect(screen.getByText('Scheduled for Day 2')).toBeTruthy();
   });
   it('searches and filters actual repository data',async()=>{
     saved=[repo];render(<App/>);await screen.findByText('Backend connected');
-    fireEvent.click(screen.getByRole('button',{name:'Repositories',exact:true}));
+    fireEvent.click(screen.getByRole('button',{name:'Repositories'}));
     await screen.findByText(repo.full_name);
     fireEvent.change(screen.getByRole('textbox',{name:'Filter repositories'}),{target:{value:'nonexistent'}});
     expect(screen.getByText('No matching repositories')).toBeTruthy();
     fireEvent.click(screen.getByRole('button',{name:'Discover public repos'}));
     fireEvent.change(screen.getByRole('textbox',{name:'Search GitHub'}),{target:{value:'hello'}});
-    fireEvent.click(screen.getByRole('button',{name:'Search GitHub',exact:true}));
+    fireEvent.click(screen.getByRole('button',{name:'Search GitHub'}));
     await screen.findByText(repo.full_name);
     expect(filterRepos([repo],'hello','Python','stars')).toEqual([repo]);
   });
