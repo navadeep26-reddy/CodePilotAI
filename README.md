@@ -39,19 +39,24 @@ React 19 · TypeScript · Vite · Lucide · Python · FastAPI · SQLite · GitHu
 
 Requires Python 3.11+ and Node.js 22+. Run from the repository root.
 
+### Windows quick start
+
+Download or clone the latest repository and extract the entire folder. Double-click `Setup.cmd` to install dependencies into a local Python virtual environment and the frontend folder. Double-click `Start.cmd` to check prerequisites, install or refresh dependencies, start both local servers in separate windows and open the browser once ready. Keep both server windows open; close them to stop the application. Ports 8000 and 5173 must be available. No PowerShell execution-policy changes or virtual environment activation are required. The scripts use `npm.cmd` to avoid blocked `npm.ps1` scripts. Install missing Python or Node.js from their official sites and reopen the terminal before retrying.
+
+### Manual setup
+
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r backend/requirements.txt
-python -m uvicorn backend.app.main:app --reload --port 8000
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --reload --port 8000
 ```
 
 In a second terminal:
 
 ```powershell
 cd frontend
-npm install
-npm run dev
+npm.cmd install
+npm.cmd run dev
 ```
 
 Open http://localhost:5173. The frontend proxies API requests to FastAPI at http://localhost:8000; API docs are at http://localhost:8000/docs. Public browsing requires no credentials.
@@ -69,12 +74,12 @@ The application requests no extra OAuth scopes and lists public repositories onl
 
 ## Tests
 
-```sh
+```powershell
 python -m pytest backend/tests -q
 cd frontend
-npm install
-npm test
-npm run build
+npm.cmd install
+npm.cmd test
+npm.cmd run build
 ```
 
 GitHub and model API tests use mocked responses to avoid external credentials and rate limits. Ruff tests run the actual analyzer on fixture source.
