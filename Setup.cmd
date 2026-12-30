@@ -1,6 +1,8 @@
 @echo off
 setlocal
 cd /d "%~dp0"
+if exist "%ProgramFiles%\nodejs\node.exe" set "PATH=%ProgramFiles%\nodejs;%PATH%"
+if exist "%LocalAppData%\Programs\nodejs\node.exe" set "PATH=%LocalAppData%\Programs\nodejs;%PATH%"
 where python >nul 2>&1 || (echo Install Python 3.11 or newer from python.org and add it to PATH. & goto fail)
 python -c "import sys; sys.exit(sys.version_info < (3,11))" || (echo Python 3.11 or newer is required. & goto fail)
 where node >nul 2>&1 || (echo Install Node.js 22 or newer from nodejs.org. & goto fail)

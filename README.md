@@ -33,6 +33,16 @@ Private repositories, dedicated security scanning and code modification remain o
 
 ## Technology
 
+The dashboard includes a Technology stack section showing the skills used in the current release.
+
+- **Frontend:** React 19 · TypeScript · Vite · CSS · Lucide
+- **Backend:** Python · FastAPI · Uvicorn · HTTPX
+- **Data & APIs:** SQLite · SQL · REST · GitHub API · OAuth
+- **AI & analysis:** Optional LLM review · Prompt engineering · Ruff
+- **Testing:** Pytest · Vitest · React Testing Library
+- **DevOps & automation:** Git · GitHub Actions · Windows Batch · PowerShell
+
+
 React 19 · TypeScript · Vite · Lucide · Python · FastAPI · SQLite · GitHub REST API · Pytest · Vitest · GitHub Actions.
 
 ## Setup and run
@@ -41,7 +51,7 @@ Requires Python 3.11+ and Node.js 22+. Run from the repository root.
 
 ### Windows quick start
 
-Download or clone the latest repository and extract the entire folder. Double-click `Setup.cmd` to install dependencies into a local Python virtual environment and the frontend folder. Double-click `Start.cmd` to check prerequisites, install or refresh dependencies, start both local servers in separate windows and open the browser once ready. Keep both server windows open; close them to stop the application. Ports 8000 and 5173 must be available. No PowerShell execution-policy changes or virtual environment activation are required. The scripts use `npm.cmd` to avoid blocked `npm.ps1` scripts. Install missing Python or Node.js from their official sites and reopen the terminal before retrying.
+Download or clone the latest repository and extract the entire folder. Double-click `Setup.cmd` to install dependencies into a local Python virtual environment and the frontend folder. Double-click `Start.cmd` to check prerequisites, install missing dependencies, start both local servers in separate windows and open the browser once ready. Keep both server windows open; close them to stop the application. Ports 8000 and 5173 must be available. No PowerShell execution-policy changes or virtual environment activation are required. The scripts use `npm.cmd` to avoid blocked `npm.ps1` scripts. Install missing Python or Node.js from their official sites and reopen the terminal before retrying.
 
 ### Manual setup
 

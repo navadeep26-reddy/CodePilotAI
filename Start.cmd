@@ -1,16 +1,26 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-call "%~dp0Setup.cmd" || exit /b 1
-start "CodePilot API" /D "%~dp0" cmd /k .venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
-start "CodePilot UI" /D "%~dp0frontend" cmd /k npm.cmd run dev -- --host localhost --port 5173 --strictPort
+if exist "%ProgramFiles%\nodejs\node.exe" set "PATH=%ProgramFiles%\nodejs;%PATH%"
+if exist "%LocalAppData%\Programs\nodejs\node.exe" set "PATH=%LocalAppData%\Programs\nodejs;%PATH%"
+if not exist ".venv\Scripts\python.exe" goto setup
+if not exist "frontend\node_modules\.bin\vite.cmd" goto setup
+where npm.cmd >nul 2>&1 || goto setup
+".venv\Scripts\python.exe" -c "import fastapi,uvicorn,httpx" || goto setup
+goto launch
+:setup
+call "%~dp0Setup.cmd"
+if errorlevel 1 goto fail
+:launch
+start "CodePilot API" /D "%CD%" cmd /k .venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+start "CodePilot UI" /D "%CD%\frontend" cmd /k npm.cmd run dev -- --host localhost --port 5173 --strictPort
 echo Waiting for local servers...
-".venv\Scripts\python.exe" -c "import time,urllib.request; urls=['http://localhost:8000/api/health','http://localhost:5173/']; deadline=time.monotonic()+60; exec('for url in urls:\n while True:\n  try:\n   urllib.request.urlopen(url,timeout=2).close(); break\n  except OSError:\n   if time.monotonic()>deadline: raise SystemExit(1)\n   time.sleep(1)')" 
-if errorlevel 1 (
-    echo Servers did not become ready. Check the API and UI windows.
-    pause
-    exit /b 1
-)
+".venv\Scripts\python.exe" "%~dp0wait_for_servers.py"
+if errorlevel 1 goto fail
 start "" "http://localhost:5173/"
 echo Keep both server windows open. Close them to stop CodePilot AI.
 exit /b 0
+:fail
+echo Launch failed. Check the messages above and the server windows.
+pause
+exit /b 1
