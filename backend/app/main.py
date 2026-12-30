@@ -1,3 +1,4 @@
+import asyncio
 import os
 import re
 import secrets
@@ -6,9 +7,9 @@ from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from . import auth, github, storage
+from . import analysis, auth, github, storage
 
-app = FastAPI(title="CodePilot AI", version="0.2.0")
+app = FastAPI(title="CodePilot AI", version="0.3.0")
 app.include_router(auth.router)
 
 
@@ -110,3 +111,37 @@ async def file(owner: str, repo: str, ref: str, path: str = Query(min_length=1))
 async def readme(owner: str, repo: str, ref: str):
     data = await github.get("/repos/" + github.slug(owner, repo) + "/readme", {"ref": github.safe_ref(ref)})
     return github.file_content(data)
+
+
+
+class AnalysisInput(BaseModel):
+    repository: str = Field(min_length=3, max_length=320)
+    ref: str = Field(min_length=1, max_length=250)
+    use_ai: bool = False
+
+
+@app.get("/api/analysis/status")
+def analysis_status():
+    return {"ai_configured": analysis.ai_configured(), "max_files": analysis.MAX_FILES}
+
+
+@app.get("/api/analysis/reports")
+def reports(request: Request, response: Response):
+    return storage.list_reports(workspace(request, response))
+
+
+@app.post("/api/analysis/run")
+async def analyze(body: AnalysisInput, request: Request, response: Response):
+    owner, repo = github.parse_repository(body.repository)
+    github.safe_ref(body.ref)
+    sid = workspace(request, response)
+    # Only imported repositories in this browser's workspace can be analyzed.
+    if not any(r["full_name"].lower() == f"{owner}/{repo}".lower() for r in storage.list_repositories(sid)):
+        raise HTTPException(404, "Import the repository into your workspace first")
+    try:
+        async with asyncio.timeout(120):
+            report = await analysis.scan(owner, repo, body.ref, body.use_ai)
+    except TimeoutError as exc:
+        raise HTTPException(504, "Analysis timed out. Try again later.") from exc
+    storage.save_report(sid, report)
+    return report

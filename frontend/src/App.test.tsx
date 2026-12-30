@@ -14,6 +14,8 @@ beforeEach(()=>{
     if(url==='/api/health')return response({status:'ok'});
     if(url==='/api/auth/status')return response({configured:false,connected:false,user:null});
     if(url==='/api/repositories')return response(saved);
+    if(url==='/api/analysis/reports')return response([]);
+    if(url==='/api/analysis/status')return response({ai_configured:false,max_files:10});
     if(url==='/api/repositories/import'){if(JSON.parse(String(options?.body)).repository==='bad')return response({detail:'Invalid repository'},422);saved=[repo];return response(repo);}
     if(url.includes('/branches'))return response({items:['main','develop'],has_more:false});
     if(url.includes('/tree'))return response([{name:'main.py',path:'main.py',type:'file',size:10}]);
@@ -61,8 +63,8 @@ describe('Day 1 workspace',()=>{
     render(<App/>);await screen.findByText('Backend connected');
     fireEvent.click(screen.getByRole('button',{name:'Settings'}));
     expect(screen.getByText('OAuth configuration required')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button',{name:/Code Review/}));
-    expect(screen.getByText('Scheduled for Day 2')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button',{name:/Security Scanner/}));
+    expect(screen.getByText('Scheduled for Day 3')).toBeTruthy();
   });
   it('searches and filters actual repository data',async()=>{
     saved=[repo];render(<App/>);await screen.findByText('Backend connected');

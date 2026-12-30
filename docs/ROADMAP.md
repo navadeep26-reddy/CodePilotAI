@@ -20,3 +20,7 @@ Implemented: public repo browsing, import and removal, metadata refresh, filteri
 - Day 5: Run CI, verify core flows and publish a working demo if hosting and AI credentials are available.
 
 Prioritize Python analysis for the MVP. Keep unfinished features clearly labeled.
+
+## Day 2 status
+
+Implemented Ruff-backed Python scanning, immutable commit snapshots, bounded scan coverage, rule-level findings, heuristic score, bug detector, persistent JSON reports and optional model-assisted review. AI inference requires a configured compatible endpoint; provider tests use mocks. Static analysis never executes repository code. Day 3 focuses on dedicated security scanning and the code assistant.

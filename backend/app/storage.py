@@ -33,3 +33,28 @@ def save_repository(workspace: str, repo: dict) -> None:
 def remove_repository(workspace: str, name: str) -> None:
     with closing(connect()) as conn, conn:
         conn.execute("DELETE FROM repositories WHERE workspace=? AND name=?", (workspace, name.lower()))
+
+
+
+def report_table(conn):
+    conn.execute("""CREATE TABLE IF NOT EXISTS analysis_reports (
+        workspace TEXT NOT NULL, id TEXT NOT NULL, created_at TEXT NOT NULL,
+        payload TEXT NOT NULL, PRIMARY KEY(workspace, id)
+    )""")
+
+
+def save_report(workspace: str, report: dict):
+    with closing(connect()) as conn, conn:
+        report_table(conn)
+        conn.execute("INSERT INTO analysis_reports VALUES (?, ?, ?, ?)",
+                     (workspace, report["id"], report["created_at"], json.dumps(report)))
+        conn.execute("""DELETE FROM analysis_reports WHERE workspace=? AND id NOT IN
+                       (SELECT id FROM analysis_reports WHERE workspace=? ORDER BY created_at DESC LIMIT 20)""",
+                     (workspace, workspace))
+
+
+def list_reports(workspace: str):
+    with closing(connect()) as conn:
+        report_table(conn)
+        rows = conn.execute("SELECT payload FROM analysis_reports WHERE workspace=? ORDER BY created_at DESC LIMIT 20", (workspace,))
+        return [json.loads(row[0]) for row in rows]

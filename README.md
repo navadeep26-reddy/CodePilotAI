@@ -4,7 +4,7 @@
 
 [![CodePilot CI](https://github.com/navadeep26-reddy/CodePilotAI/actions/workflows/ci.yml/badge.svg)](https://github.com/navadeep26-reddy/CodePilotAI/actions/workflows/ci.yml)
 
-CodePilot AI helps developers explore GitHub repositories, understand source code, and improve software quality. The Day 1 workspace supports real public repository imports, browsing and account connection when OAuth is configured. AI analysis is scheduled for Days 2–5.
+CodePilot AI helps developers explore GitHub repositories, understand source code, and improve software quality. The Day 1 workspace supports real public repository imports, browsing and account connection when OAuth is configured. Day 2 adds static Python analysis, optional model-assisted review and saved reports.
 
 ## Day 1 features
 
@@ -16,7 +16,20 @@ CodePilot AI helps developers explore GitHub repositories, understand source cod
 - API validation, network timeouts, rate-limit errors, and loading, empty and error states.
 - Pytest and Vitest tests; GitHub Actions tests and builds on every push and pull request.
 
-Private repos, AI analysis, automated review and security scanning are not yet supported. Analysis scores remain unavailable until implemented.
+## Day 2 features
+
+- Run Ruff against public Python source from an immutable commit snapshot. No cloning, execution, imports, plugins, repository configuration or automatic code changes.
+- Review file paths, line/column references, rule IDs, severity, recommendations, and links to the source commit.
+- Bug detector filters high and medium severity findings. Scores are **heuristics for scanned files**, starting at 100 minus 8 per high, 3 per medium and 1 per low finding, floored at 0. No score is reported if no files are scanned.
+- Limits: first 10 eligible Python files in alphabetical order, 64 KB/file, 256 KB total, UTF-8, first 500 displayed diagnostics. Ignored, oversized, unscanned and truncated-tree coverage is disclosed. No whole-repository or security guarantee.
+- SQLite stores the last 20 reports per browser workspace. Review history and download JSON reports.
+- Optional AI review is available through a server-configured OpenAI-compatible chat-completions endpoint, with opt-in for each scan. The model receives up to 16,000 characters of sampled public source and 40 static findings. Model feedback is advisory and does not alter scores. No AI credentials are needed for Ruff.
+
+### Optional model setup
+
+Set CODEPILOT_AI_URL (complete chat-completions endpoint), CODEPILOT_AI_MODEL, and CODEPILOT_AI_KEY if required by your chosen provider, in the backend process environment. A local compatible model endpoint can be used without a paid API. Restart the server and enable Include AI review inside Code Review. Leave the variables blank for static analysis only. Review provider privacy and cost before enabling the model; public source may contain sensitive data. The model may quote code in its saved response.
+
+Private repositories, dedicated security scanning and code modification remain outside Day 2. AI review is tested with mocked responses, and real inference requires model configuration.
 
 ## Technology
 
@@ -64,7 +77,7 @@ npm test
 npm run build
 ```
 
-GitHub API tests use mocked responses to avoid requiring authentication or depending on API rate limits.
+GitHub and model API tests use mocked responses to avoid external credentials and rate limits. Ruff tests run the actual analyzer on fixture source.
 
 ## Layout
 
