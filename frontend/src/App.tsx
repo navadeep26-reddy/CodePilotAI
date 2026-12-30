@@ -1,22 +1,111 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import type { FormEvent, ReactNode } from 'react';
+import { Activity, ArrowLeft, ArrowRight, BookOpen, Bot, Bug, CheckCircle2, ChevronDown, ChevronRight, Code2, ExternalLink, Files, FlaskConical, Folder, GitBranch, GitCommit, GitFork, Github, LayoutDashboard, List, Menu, Plus, RefreshCw, Search, Settings, ShieldCheck, Star, Terminal, X } from 'lucide-react';
+import { api, filterRepos, formatDate, query, repoPath } from './api';
+import type { Auth, Commit, Entry, FileData, Page, Repo } from './api';
 
-export default function App() {
-  const [status, setStatus] = useState('Checking backend');
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch('/api/health', { signal: controller.signal })
-      .then(response => {
-        if (!response.ok) throw new Error('Backend unavailable');
-        return response.json();
-      })
-      .then(data => setStatus(data.status === 'ok' ? 'Backend connected' : 'Backend unavailable'))
-      .catch(error => { if (error.name !== 'AbortError') setStatus('Backend unavailable'); });
-    return () => controller.abort();
-  }, []);
-  return (
-    <main>
-      <header><h1>CodePilot AI</h1><p>Your AI-powered software engineering companion.</p></header>
-      <section><h2>Developer workspace</h2><p role="status">{status}</p><p>Repository exploration, code review and security analysis are in development.</p></section>
-    </main>
-  );
+const moduleLinks = [
+  {name:'Dashboard', icon:LayoutDashboard, day:1}, {name:'Repositories', icon:GitFork, day:1},
+  {name:'Code Review', icon:Code2, day:2}, {name:'Bug Detector', icon:Bug, day:2},
+  {name:'Security Scanner', icon:ShieldCheck, day:3}, {name:'AI Testing', icon:FlaskConical, day:4},
+  {name:'AI Assistant', icon:Bot, day:3}, {name:'Analytics', icon:Activity, day:5},
+  {name:'Settings', icon:Settings, day:1},
+];
+
+function ErrorBox({error}: {error:string}) { return error ? <div className="error" role="alert">{error}</div> : null; }
+function Loading({label='Loading…'}:{label?:string}) { return <div className="loading" role="status"><RefreshCw size={16} className="spin"/>{label}</div>; }
+function Panel({children,className=''}:{children:ReactNode;className?:string}) { return <section className={'panel '+className}>{children}</section>; }
+function RepoCard({repo, onOpen, onImport, onRemove, busy}: {repo:Repo;onOpen:()=>void;onImport?:()=>void;onRemove?:()=>void;busy?:boolean}) {
+  return <article className="repo-card">
+    <div className="repo-head"><div className="repo-symbol"><GitFork size={19}/></div><div className="repo-name"><button className="text-button" onClick={onOpen}>{repo.full_name}</button><span>{repo.visibility} · {repo.default_branch}</span></div></div>
+    <p>{repo.description || 'No description provided.'}</p>
+    <div className="repo-meta"><span><i className="dot"/>{repo.language || 'Other'}</span><span><Star size={14}/>{repo.stars.toLocaleString()}</span><span><GitFork size={14}/>{repo.forks.toLocaleString()}</span></div>
+    <div className="repo-footer"><span>Updated {formatDate(repo.updated_at)}</span>{onImport ? <button className="small" onClick={onImport} disabled={busy}><Plus size={14}/>Import</button> : onRemove ? <button className="icon-button" aria-label={'Remove '+repo.full_name} onClick={onRemove} disabled={busy}><X size={16}/></button> : null}</div>
+  </article>;
+}
+function Dashboard({repos,open,go,loading}: {repos:Repo[];open:(r:Repo)=>void;go:(s:string)=>void;loading:boolean}) {
+  const langs = [...new Set(repos.map(r=>r.language || 'Other'))];
+  const recent = filterRepos(repos,'','','updated').slice(0,4);
+  return <>
+    <div className="page-heading"><div><p className="eyebrow">WORKSPACE OVERVIEW</p><h1>Developer dashboard</h1><p>Explore your repositories and track the health of your codebase.</p></div><button className="primary" onClick={()=>go('Repositories')}><Plus size={18}/>Import repository</button></div>
+    <div className="metrics">
+      {[{label:'Imported repositories',value:loading?'…':repos.length,icon:GitFork,foot:'Public repositories',tone:'purple'},{label:'Languages',value:loading?'…':langs.length,icon:Code2,foot:'Across your workspace',tone:'blue'},{label:'Code quality',value:'Not analyzed',icon:CheckCircle2,foot:'Available on Day 2',tone:'green'},{label:'Security findings',value:'Not analyzed',icon:ShieldCheck,foot:'Available on Day 3',tone:'amber'}].map(m=><Panel key={m.label} className="metric"><div className={'metric-icon '+m.tone}><m.icon size={20}/></div><span>{m.label}</span><strong className={typeof m.value==='string'?'small-metric':''}>{m.value}</strong><small>{m.foot}</small></Panel>)}
+    </div>
+    <div className="dashboard-grid">
+      <Panel><div className="panel-title"><div><h2>Language distribution</h2><p>Primary languages in your imported repositories</p></div><Code2 size={20}/></div>
+      {langs.length ? <div className="language-list">{langs.map((lang,i)=>{const n=repos.filter(r=>(r.language||'Other')===lang).length;return <div key={lang}><div className="language-label"><span>{lang}</span><b>{n} repo{n===1?'':'s'}</b></div><div className="track"><div style={{width:(n/repos.length*100)+'%',background:['#9180ff','#34d399','#64b5ff','#fbbf24'][i%4]}}/></div></div>})}</div> : <div className="empty"><Code2 size={30}/><p>Import a repository to see its language distribution.</p></div>}</Panel>
+      <Panel className="quick"><div className="panel-title"><div><h2>Quick actions</h2><p>Get started with your workspace</p></div><Terminal size={19}/></div>
+      <button onClick={()=>go('Repositories')}><span className="quick-icon"><GitFork size={19}/></span><div><b>Explore GitHub</b><small>Find and import a public repository</small></div><ChevronRight size={18}/></button>
+      <button onClick={()=>go('Settings')}><span className="quick-icon"><Github size={19}/></span><div><b>Connect GitHub</b><small>Manage your account connection</small></div><ChevronRight size={18}/></button></Panel>
+    </div>
+    <div className="section-heading"><div><h2>Recent repositories</h2><p>Recently updated repositories in your workspace</p></div><button className="secondary" onClick={()=>go('Repositories')}>View all <ArrowRight size={16}/></button></div>
+    {recent.length?<div className="repo-grid">{recent.map(r=><RepoCard key={r.full_name} repo={r} onOpen={()=>open(r)}/>)}</div>:<Panel><div className="empty"><Folder size={32}/><h3>Your workspace is empty</h3><p>Import a public repository to start exploring its code.</p><button className="primary" onClick={()=>go('Repositories')}><Plus size={16}/>Import repository</button></div></Panel>}
+  </>;
+}
+function Repositories({repos,open,refresh,auth}: {repos:Repo[];open:(r:Repo)=>void;refresh:()=>Promise<void>;auth:Auth|null}) {
+  const [value,setValue]=useState(''); const [search,setSearch]=useState('');const [language,setLanguage]=useState('');const [sort,setSort]=useState('updated');const [layout,setLayout]=useState('grid');const [error,setError]=useState('');const [busy,setBusy]=useState(false);
+  const [discover,setDiscover]=useState('');const [results,setResults]=useState<Repo[]>([]);const [mode,setMode]=useState<'workspace'|'search'|'account'>('workspace');const [page,setPage]=useState(1);const [more,setMore]=useState(false);const [savedPage,setSavedPage]=useState(1);
+  const languages=[...new Set(repos.map(r=>r.language).filter((l):l is string=>Boolean(l)))].sort();
+  const filtered=filterRepos(repos,search,language,sort);
+  const totalPages=Math.max(1,Math.ceil(filtered.length/9));const currentPage=Math.min(savedPage,totalPages);
+  async function importRepo(input:string,show=true){setBusy(true);setError('');try{const repo=await api<Repo>('/repositories/import',{method:'POST',body:JSON.stringify({repository:input})});await refresh();setValue('');if(show)open(repo);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
+  async function remove(repo:Repo){setBusy(true);setError('');try{await api(repoPath(repo),{method:'DELETE'});await refresh();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
+  async function find(nextPage:number,kind:'search'|'account'){setBusy(true);setError('');try{const data=await api<Page<Repo>>(kind==='account'?'/auth/repositories'+query({page:nextPage}):'/search'+query({q:discover,page:nextPage}));setMode(kind);setResults(data.items);setPage(nextPage);setMore(data.has_more);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
+  return <>
+    <div className="page-heading"><div><p className="eyebrow">DEVELOPER WORKSPACE</p><h1>Repositories</h1><p>Import, organize and explore public GitHub repositories.</p></div><button className="secondary" disabled={busy} onClick={async()=>{setBusy(true);try{await refresh();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}}><RefreshCw size={16}/>Refresh workspace</button></div>
+    <Panel className="import-panel"><div><h2>Import a repository</h2><p>Paste a public GitHub URL or enter owner/repository.</p></div><form onSubmit={(e:FormEvent)=>{e.preventDefault();void importRepo(value);}} className="inline-form"><label className="input-wrap"><Github size={18}/><input aria-label="Repository URL" value={value} onChange={e=>setValue(e.target.value)} placeholder="https://github.com/owner/repo" required/></label><button className="primary" disabled={busy}><Plus size={18}/>Import</button></form></Panel>
+    <ErrorBox error={error}/>
+    <div className="tabs"><button className={mode==='workspace'?'active':''} onClick={()=>setMode('workspace')}>My workspace <span>{repos.length}</span></button><button className={mode==='search'?'active':''} onClick={()=>{setMode('search');setResults([]);setPage(1);setMore(false);}}>Discover public repos</button>{auth?.connected&&<button className={mode==='account'?'active':''} disabled={busy} onClick={()=>void find(1,'account')}>My GitHub repos</button>}</div>
+    {mode==='workspace'?<>
+      <div className="toolbar"><label className="input-wrap"><Search size={17}/><input aria-label="Filter repositories" placeholder="Filter repositories..." value={search} onChange={e=>{setSearch(e.target.value);setSavedPage(1);}}/></label><select aria-label="Filter by language" value={language} onChange={e=>{setLanguage(e.target.value);setSavedPage(1);}}><option value="">All languages</option>{languages.map(l=><option key={l}>{l}</option>)}</select><select aria-label="Sort repositories" value={sort} onChange={e=>setSort(e.target.value)}><option value="updated">Recently updated</option><option value="stars">Most stars</option><option value="name">Name A–Z</option></select><div className="view-switch"><button aria-label="Grid view" className={layout==='grid'?'selected':''} onClick={()=>setLayout('grid')}><LayoutDashboard size={17}/></button><button aria-label="List view" className={layout==='list'?'selected':''} onClick={()=>setLayout('list')}><List size={17}/></button></div></div>
+      {filtered.length?<><div className={'repo-grid '+(layout==='list'?'list-view':'')}>{filtered.slice((currentPage-1)*9,currentPage*9).map(r=><RepoCard key={r.full_name} repo={r} busy={busy} onOpen={()=>open(r)} onRemove={()=>void remove(r)}/>)}</div><div className="pagination"><button className="secondary" disabled={currentPage===1} onClick={()=>setSavedPage(currentPage-1)}>Previous</button><span>Page {currentPage} of {totalPages}</span><button className="secondary" disabled={currentPage===totalPages} onClick={()=>setSavedPage(currentPage+1)}>Next</button></div></>:<Panel><div className="empty"><GitFork size={32}/><h3>{repos.length?'No matching repositories':'No repositories imported'}</h3><p>{repos.length?'Try another search or language filter.':'Import a repository using the form above.'}</p></div></Panel>}
+    </>:<>
+      {mode==='search'&&<form className="inline-form search-form" onSubmit={e=>{e.preventDefault();void find(1,'search');}}><label className="input-wrap"><Search size={18}/><input aria-label="Search GitHub" value={discover} onChange={e=>setDiscover(e.target.value)} placeholder="Search public GitHub repositories" required/></label><button className="primary" disabled={busy}>Search GitHub</button></form>}
+      {busy?<Loading/>:results.length?<><div className="repo-grid">{results.map(r=><RepoCard key={r.full_name} repo={r} onOpen={()=>open(r)} onImport={()=>void importRepo(r.full_name,false)} busy={busy}/>)}</div><div className="pagination"><button className="secondary" disabled={page===1} onClick={()=>void find(page-1,mode)}>Previous</button><span>Page {page}</span><button className="secondary" disabled={!more} onClick={()=>void find(page+1,mode)}>Next</button></div></>:<Panel><div className="empty"><Search size={28}/><p>{mode==='search'?'Search GitHub to discover public repositories.':'No public repositories to display.'}</p></div></Panel>}
+    </>}
+  </>;
+}
+
+function Explorer({initial,back,refresh}: {initial:Repo;back:()=>void;refresh:()=>Promise<void>}) {
+  const [repo,setRepo]=useState(initial);const [ref,setRef]=useState(initial.default_branch);const [branches,setBranches]=useState<string[]>([initial.default_branch]);const [branchPage,setBranchPage]=useState(1);const [branchMore,setBranchMore]=useState(false);const [path,setPath]=useState('');const [entries,setEntries]=useState<Entry[]>([]);const [file,setFile]=useState<FileData|null>(null);
+  const [tab,setTab]=useState<'files'|'readme'|'commits'>('files');const [commits,setCommits]=useState<Commit[]>([]);const [commitPage,setCommitPage]=useState(1);const [commitMore,setCommitMore]=useState(false);const [error,setError]=useState('');const [branchError,setBranchError]=useState('');const [loading,setLoading]=useState(true);const [selected,setSelected]=useState('');const [saving,setSaving]=useState(false);
+  const base=repoPath(repo);
+  useEffect(()=>{const ctl=new AbortController();api<Page<string>>(base+'/branches'+query({page:branchPage}),{signal:ctl.signal}).then(r=>{setBranches(prev=>Array.from(new Set([...prev,...r.items])));setBranchMore(r.has_more);setBranchError('');}).catch(e=>{if(!ctl.signal.aborted)setBranchError(e.message);});return()=>ctl.abort();},[base,branchPage]);
+  useEffect(()=>{const ctl=new AbortController();setLoading(true);setError('');setFile(null);
+    const task=tab==='commits'?api<Page<Commit>>(base+'/commits'+query({ref,page:commitPage}),{signal:ctl.signal}).then(r=>{if(!ctl.signal.aborted){setCommits(r.items);setCommitMore(r.has_more);}})
+      :tab==='readme'?api<FileData>(base+'/readme'+query({ref}),{signal:ctl.signal}).then(r=>{if(!ctl.signal.aborted)setFile(r);})
+      :selected?api<FileData>(base+'/file'+query({ref,path:selected}),{signal:ctl.signal}).then(r=>{if(!ctl.signal.aborted)setFile(r);})
+      :api<Entry[]>(base+'/tree'+query({ref,path}),{signal:ctl.signal}).then(r=>{if(!ctl.signal.aborted)setEntries(r);});
+    task.catch(e=>{if(!ctl.signal.aborted)setError(e.message);}).finally(()=>{if(!ctl.signal.aborted)setLoading(false);});return()=>ctl.abort();
+  },[base,ref,path,selected,tab,commitPage]);
+  function navigate(p:string){setSelected('');setPath(p);}
+  function changeTab(t:'files'|'readme'|'commits'){setTab(t);setSelected('');setCommitPage(1);}
+  async function sync(){setSaving(true);setError('');try{const r=await api<Repo>('/repositories/import',{method:'POST',body:JSON.stringify({repository:repo.full_name})});setRepo(r);await refresh();}catch(e){setError((e as Error).message);}finally{setSaving(false);}}
+  const parents=path?path.split('/'):[];
+  return <>
+    <button className="back" onClick={back}><ArrowLeft size={17}/>Repositories</button>
+    <div className="page-heading"><div><p className="eyebrow">REPOSITORY EXPLORER</p><h1>{repo.full_name}</h1><p>{repo.description || 'No description provided.'}</p></div><div className="actions"><button className="secondary" onClick={()=>void sync()} disabled={saving}><RefreshCw size={16}/>Save / sync</button><a href={repo.url} className="secondary" target="_blank" rel="noreferrer"><Github size={16}/>GitHub <ExternalLink size={14}/></a></div></div>
+    <Panel className="repo-info"><div className="repo-meta"><span><i className="dot"/>{repo.language || 'Other'}</span><span><Star size={16}/>{repo.stars.toLocaleString()} stars</span><span><GitFork size={16}/>{repo.forks.toLocaleString()} forks</span><span><GitBranch size={16}/>{repo.default_branch}</span><span>Updated {formatDate(repo.updated_at)}</span></div></Panel>
+    <div className="toolbar"><label className="branch-select"><GitBranch size={17}/><select aria-label="Branch" value={ref} onChange={e=>{setRef(e.target.value);setPath('');setSelected('');setCommitPage(1);}}>{branches.map(b=><option key={b}>{b}</option>)}</select><ChevronDown size={15}/></label>{branchMore&&<button className="secondary" onClick={()=>setBranchPage(p=>p+1)}>More branches</button>}<span className="muted">Read-only access</span></div>
+    <ErrorBox error={branchError}/>
+    <div className="tabs"><button className={tab==='files'?'active':''} onClick={()=>changeTab('files')}><Files size={16}/>Files</button><button className={tab==='readme'?'active':''} onClick={()=>changeTab('readme')}><BookOpen size={16}/>README</button><button className={tab==='commits'?'active':''} onClick={()=>changeTab('commits')}><GitCommit size={16}/>Commits</button></div>
+    <Panel className="explorer"><ErrorBox error={error}/>{tab==='files'&&<div className="crumbs"><button onClick={()=>navigate('')}>{repo.name}</button>{parents.map((part,index)=><span key={index}><ChevronRight size={14}/><button onClick={()=>navigate(parents.slice(0,index+1).join('/'))}>{part}</button></span>)}{selected&&<span><ChevronRight size={14}/>{selected.split('/').pop()}</span>}</div>}
+    {loading?<Loading label="Loading GitHub content…"/>:error?null:tab==='commits'?<><div className="commit-list">{commits.map(c=><article key={c.sha}><GitCommit size={20}/><div><b>{c.message.split('\n')[0]}</b><small>{c.author} · {formatDate(c.date)}</small></div><code>{c.sha.slice(0,7)}</code></article>)}</div>{!commits.length&&<div className="empty">No commits found.</div>}<div className="pagination"><button className="secondary" disabled={commitPage===1} onClick={()=>setCommitPage(p=>p-1)}>Previous</button><span>Page {commitPage}</span><button className="secondary" disabled={!commitMore} onClick={()=>setCommitPage(p=>p+1)}>Next</button></div></>:file?<><div className="file-header"><b>{file.name}</b><small>{file.size.toLocaleString()} bytes</small>{selected&&<button className="secondary" onClick={()=>setSelected('')}>Back to folder</button>}</div>{file.text!==null?<pre className="code-view" tabIndex={0}>{file.text.split('\n').map((line,i)=><div key={i}><span>{i+1}</span><code>{line||' '}</code></div>)}</pre>:<div className="empty">{file.reason||'Preview unavailable'}</div>}</>:tab==='files'?<div className="file-list">{path&&<button onClick={()=>navigate(parents.slice(0,-1).join('/'))}><Folder size={18}/><span>..</span></button>}{[...entries].sort((a,b)=>Number(b.type==='dir')-Number(a.type==='dir')||a.name.localeCompare(b.name)).map(entry=><button key={entry.path} disabled={entry.type!=='dir'&&entry.type!=='file'} onClick={()=>entry.type==='dir'?navigate(entry.path):setSelected(entry.path)}>{entry.type==='dir'?<Folder className="folder" size={19}/>:<Files size={18}/>}<span>{entry.name}</span><small>{entry.type==='dir'?'Folder':entry.type==='file'?entry.size.toLocaleString()+' B':entry.type}</small><ChevronRight size={15}/></button>)}{!entries.length&&<div className="empty">No files in this directory.</div>}</div>:null}</Panel>
+  </>;
+}
+
+export default function App(){
+  const [page,setPage]=useState('Dashboard');const [selected,setSelected]=useState<Repo|null>(null);const [repos,setRepos]=useState<Repo[]>([]);const [auth,setAuth]=useState<Auth|null>(null);const [health,setHealth]=useState('Checking backend');const [loading,setLoading]=useState(true);const [error,setError]=useState('');const [mobile,setMobile]=useState(false);
+  const refresh=useCallback(async()=>{const data=await api<Repo[]>('/repositories');setRepos(data);},[]);
+  useEffect(()=>{Promise.allSettled([refresh(),api<Auth>('/auth/status').then(setAuth),api<{status:string}>('/health').then(r=>setHealth(r.status==='ok'?'Backend connected':'Backend unavailable'))]).then(r=>{if(r.some(item=>item.status==='rejected'))setError('Some workspace data could not be loaded. Check the backend and refresh.');if(r[2].status==='rejected')setHealth('Backend unavailable');setLoading(false);});},[refresh]);
+  function go(next:string){setPage(next);setSelected(null);setMobile(false);}
+  function open(repo:Repo){setSelected(repo);setPage('Repositories');}
+  async function logout(){try{await api('/auth/logout',{method:'POST'});setAuth(await api<Auth>('/auth/status'));}catch(e){setError((e as Error).message);}}
+  const module=moduleLinks.find(m=>m.name===page);
+  return <div className="app-shell">
+    {mobile&&<button className="scrim" aria-label="Close navigation" onClick={()=>setMobile(false)}/>}
+    <aside className={'sidebar '+(mobile?'mobile-open':'')}><a href="/" className="brand" onClick={e=>{e.preventDefault();go('Dashboard');}}><span className="brand-mark"><Code2 size={25}/></span><div>CodePilot<span> AI</span><small>DEVELOPER WORKSPACE</small></div></a><div className="nav-label">WORKSPACE</div><nav aria-label="Main navigation">{moduleLinks.map(item=><button key={item.name} className={page===item.name?'nav-active':''} onClick={()=>go(item.name)}><item.icon size={19}/><span>{item.name}</span>{item.day>1&&<small>D{item.day}</small>}</button>)}</nav><div className="sidebar-footer"><div className="status-dot"/><div><b>Day 1 foundation</b><small>CodePilot AI v0.2</small></div></div></aside>
+    <div className="main-shell"><header className="topbar"><button className="menu-button icon-button" aria-label="Open navigation" onClick={()=>setMobile(true)}><Menu size={22}/></button><div className="header-crumb"><span>Workspace</span><ChevronRight size={15}/><b>{page}</b></div><div className="top-actions"><span className={'backend-status '+(health==='Backend connected'?'online':'')}><i/>{health}</span><button className="secondary account" onClick={()=>go('Settings')}><Github size={19}/>{auth?.connected?auth.user?.login:'GitHub'}<ChevronDown size={14}/></button></div></header>
+    <main className="content"><ErrorBox error={error}/>{loading&&<Loading label="Loading workspace…"/>}{page==='Dashboard'?<Dashboard repos={repos} open={open} go={go} loading={loading}/>:page==='Repositories'?selected?<Explorer key={selected.full_name} initial={selected} back={()=>setSelected(null)} refresh={refresh}/>:<Repositories repos={repos} open={open} refresh={refresh} auth={auth}/>:page==='Settings'?<><div className="page-heading"><div><p className="eyebrow">YOUR PREFERENCES</p><h1>Settings</h1><p>Manage your GitHub connection and workspace.</p></div></div><Panel><div className="panel-title"><div><h2>GitHub account</h2><p>Read-only access to public repositories.</p></div><Github size={26}/></div>{auth?.connected?<><p>Connected as <b>{auth.user?.login}</b></p><button className="secondary" onClick={()=>void logout()}>Disconnect GitHub</button></>:auth?.configured?<a className="primary" href="/api/auth/github"><Github size={18}/>Connect GitHub</a>:<div className="notice"><Github size={20}/><div><b>OAuth configuration required</b><p>Public repository browsing works without signing in. Configure the GitHub OAuth application on the backend to connect your account.</p></div></div>}</Panel><Panel className="settings-panel"><h2>Workspace settings</h2><p>Imported public repositories are saved in SQLite for this browser. Code is displayed as text and is never executed.</p><button className="secondary" onClick={()=>go('Repositories')}>Manage imported repositories</button></Panel></>:<><div className="page-heading"><div><p className="eyebrow">DEVELOPMENT ROADMAP</p><h1>{page}</h1></div></div><Panel><div className="empty">{module&&<module.icon size={36}/>}<h3>Scheduled for Day {module?.day}</h3><p>This module is in development. No analysis results are generated yet.</p><button className="secondary" onClick={()=>go('Dashboard')}>Back to dashboard</button></div></Panel></>}</main><footer className="main-footer">CodePilot AI · Built for developers <span>Day 1 / 5</span></footer></div>
+  </div>;
 }
