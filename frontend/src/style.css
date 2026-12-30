@@ -1,0 +1,6 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #0b1020; color: #e2e8f0; font: 16px system-ui, sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 3rem 1.5rem; }
+h1 { color: #a5b4fc; }
+p { line-height: 1.65; }
+section { margin-top: 2rem; padding: 1.5rem; background: #151e32; border: 1px solid #334155; border-radius: 12px; }
