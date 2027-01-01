@@ -6,6 +6,8 @@
 
 ## Skills demonstrated
 
+[![TypeScript](https://img.shields.io/static/v1?label=&message=TypeScript&color=ddf4ff&style=flat)](https://github.com/topics/typescript) [![React](https://img.shields.io/static/v1?label=&message=React&color=ddf4ff&style=flat)](https://github.com/topics/react) [![FastAPI](https://img.shields.io/static/v1?label=&message=FastAPI&color=ddf4ff&style=flat)](https://github.com/topics/fastapi) [![Python](https://img.shields.io/static/v1?label=&message=Python&color=ddf4ff&style=flat)](https://github.com/topics/python) [![SQLite](https://img.shields.io/static/v1?label=&message=SQLite&color=ddf4ff&style=flat)](https://github.com/topics/sqlite) [![GitHub API](https://img.shields.io/static/v1?label=&message=GitHub%20API&color=ddf4ff&style=flat)](https://github.com/topics/github-api) [![Code review](https://img.shields.io/static/v1?label=&message=Code%20review&color=ddf4ff&style=flat)](https://github.com/topics/code-review) [![Ruff](https://img.shields.io/static/v1?label=&message=Ruff&color=ddf4ff&style=flat)](https://github.com/topics/ruff)
+
 React, TypeScript, FastAPI, SQLite, GitHub OAuth, Ruff, pytest, Vitest and GitHub Actions.
 
 ## Try your first review
