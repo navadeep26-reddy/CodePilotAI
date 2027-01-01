@@ -1,12 +1,23 @@
 # CodePilot AI
 
-**Your AI-powered software engineering companion.**
+**Browse public GitHub repositories and review Python code with Ruff.**
 
 [![CodePilot CI](https://github.com/navadeep26-reddy/CodePilotAI/actions/workflows/ci.yml/badge.svg)](https://github.com/navadeep26-reddy/CodePilotAI/actions/workflows/ci.yml)
 
-CodePilot AI helps developers explore GitHub repositories, understand source code, and improve software quality. The Day 1 workspace supports real public repository imports, browsing and account connection when OAuth is configured. Day 2 adds static Python analysis, optional model-assisted review and saved reports.
+## Skills demonstrated
 
-## Day 1 features
+React, TypeScript, FastAPI, SQLite, GitHub OAuth, Ruff, pytest, Vitest and GitHub Actions.
+
+## Try your first review
+
+1. Follow [Setup and run](#setup-and-run), then open [the local dashboard](http://localhost:5173).
+2. Import a public Python repository such as `navadeep26-reddy/College-Course-Registration-System`. Open `app.py` to inspect the source.
+3. Run a static analysis with AI review turned off. Check which files were scanned, then open a finding to compare its line number with the source.
+4. Download the JSON report to keep a copy outside the browser workspace.
+
+Public browsing and Ruff analysis work without GitHub OAuth or a model key. [Optional model setup](#optional-model-setup) explains what changes when you enable AI review.
+
+## Repository browser
 
 - Responsive dark dashboard with actual workspace counts and language distribution.
 - Import public GitHub repos using a URL or owner/repository. Search public GitHub, filter and sort imported repositories, switch grid/list views and remove or refresh imports.
@@ -16,7 +27,7 @@ CodePilot AI helps developers explore GitHub repositories, understand source cod
 - API validation, network timeouts, rate-limit errors, and loading, empty and error states.
 - Pytest and Vitest tests; GitHub Actions tests and builds on every push and pull request.
 
-## Day 2 features
+## Python code review
 
 - Run Ruff against public Python source from an immutable commit snapshot. No cloning, execution, imports, plugins, repository configuration or automatic code changes.
 - Review file paths, line/column references, rule IDs, severity, recommendations, and links to the source commit.
@@ -29,7 +40,7 @@ CodePilot AI helps developers explore GitHub repositories, understand source cod
 
 Set CODEPILOT_AI_URL (complete chat-completions endpoint), CODEPILOT_AI_MODEL, and CODEPILOT_AI_KEY if required by your chosen provider, in the backend process environment. A local compatible model endpoint can be used without a paid API. Restart the server and enable Include AI review inside Code Review. Leave the variables blank for static analysis only. Review provider privacy and cost before enabling the model; public source may contain sensitive data. The model may quote code in its saved response.
 
-Private repositories, dedicated security scanning and code modification remain outside Day 2. AI review is tested with mocked responses, and real inference requires model configuration.
+Private repositories, dedicated security scanning and code modification are outside the current scope. AI review is tested with mocked responses, and real inference requires model configuration.
 
 ## Technology
 
